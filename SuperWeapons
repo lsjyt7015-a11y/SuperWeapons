@@ -1,0 +1,116 @@
+
+package me.halfheart.superweapons;
+
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.ChatColor;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.ShapedRecipe;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+
+public final class SuperWeapons extends JavaPlugin implements Listener {
+
+    private NamespacedKey weaponKey;
+
+    @Override
+    public void onEnable() {
+        weaponKey = new NamespacedKey(this, "super_weapon");
+        getServer().getPluginManager().registerEvents(this, this);
+
+        createWeapon("flame", Material.NETHERITE_SWORD,
+                "§cسيف اللهب", Material.BLAZE_ROD,
+                Material.NETHERITE_INGOT, Material.NETHER_STAR,
+                new String[]{"BB ", "BNB", "NS "});
+
+        createWeapon("ice", Material.NETHERITE_SWORD,
+                "§bسيف الجليد", Material.PACKED_ICE,
+                Material.NETHERITE_INGOT, Material.HEART_OF_THE_SEA,
+                new String[]{"BB ", "BNB", "NS "});
+
+        createWeapon("lightning", Material.MACE,
+                "§eمطرقة البرق", Material.TRIDENT,
+                Material.NETHERITE_INGOT, Material.NETHER_STAR,
+                new String[]{"NT ", "TNS", " N "});
+
+        createWeapon("darkness", Material.NETHERITE_SWORD,
+                "§5سيف الظلام", Material.ECHO_SHARD,
+                Material.NETHERITE_INGOT, Material.DRAGON_EGG,
+                new String[]{"BB ", "BNB", "NS "});
+
+        getLogger().info("SuperWeapons enabled!");
+    }
+
+    private void createWeapon(String id, Material weapon,
+                              String name, Material ingredient,
+                              Material netherite, Material special,
+                              String[] shape) {
+
+        ItemStack item = new ItemStack(weapon);
+        ItemMeta meta = item.getItemMeta();
+
+        meta.setDisplayName(name);
+        meta.setLore(java.util.List.of(
+                "§7ضرر السلاح: §c50",
+                "§6سلاح خارق"
+        ));
+        meta.getPersistentDataContainer().set(
+                weaponKey, PersistentDataType.STRING, id
+        );
+
+        item.setItemMeta(meta);
+
+        NamespacedKey recipeKey = new NamespacedKey(this, id);
+        ShapedRecipe recipe = new ShapedRecipe(recipeKey, item);
+
+        recipe.shape(shape);
+        recipe.setIngredient('B', ingredient);
+        recipe.setIngredient('N', netherite);
+        recipe.setIngredient('S', special);
+        recipe.setIngredient('T', Material.TRIDENT);
+
+        getServer().addRecipe(recipe);
+    }
+
+    @EventHandler
+    public void onWeaponHit(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player player)) return;
+        if (!(event.getEntity() instanceof LivingEntity target)) return;
+
+        ItemStack item = player.getInventory().getItemInMainHand();
+        if (!item.hasItemMeta()) return;
+
+        String id = item.getItemMeta()
+                .getPersistentDataContainer()
+                .get(weaponKey, PersistentDataType.STRING);
+
+        if (id == null) return;
+
+        event.setDamage(50);
+
+        switch (id) {
+            case "flame" ->
+                target.setFireTicks(100);
+
+            case "ice" ->
+                target.addPotionEffect(new PotionEffect(
+                        PotionEffectType.SLOWNESS, 100, 2));
+
+            case "lightning" ->
+                target.getWorld().strikeLightningEffect(
+                        target.getLocation());
+
+            case "darkness" ->
+                target.addPotionEffect(new PotionEffect(
+                        PotionEffectType.BLINDNESS, 60, 1));
+        }
+    }
+}
